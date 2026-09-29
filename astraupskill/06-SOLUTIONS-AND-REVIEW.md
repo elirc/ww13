@@ -1,0 +1,9 @@
+# Solutions and review rubric
+
+For Exercise one, search the parent before `unshift`; expected error is NotFoundError and report length stays constant. For Exercise two, duplicate submissions remain possible because no report key is checked. A production solution could accept an idempotency key and enforce uniqueness in storage, outside this patch. For Exercise three, APPROVED handling is service policy: `submitAwardReport` rejects non-OPEN periods before repository entry. For Exercise four, transactional cloning would hide the leak after commit, yet precondition-first remains a useful local guarantee.
+
+Use this rubric against [reportingRepository.ts](../src/repositories/reportingRepository.ts): one point for locating the parent lookup, one for explaining direct mutation, one for preserving successful parent status, one for requiring a report-count regression assertion, and one for naming the persistence/concurrency limit. Inspect the exact original [snapshot](snapshots/src-repositories-reportingRepository.ts.before) to ensure report fields and ID generation did not change.
+
+A strong implementation keeps `report` construction separate from publication, preserves `submittedAt`, `awardId`, and submitter identity, and leaves service audit behavior unchanged. A weak implementation catches the error and returns null, silently changing the API contract. Another tests only the message and misses orphan state. The TAP evidence demonstrates two meaningful branches, not full workflow coverage. Review the service separately for ownership and audit ordering.
+
+The orphan approval throws the real 404 NOT_FOUND error and leaves the report SUBMITTED with its old approver and timestamp. A valid approval returns the same report object and changes both child and parent to APPROVED. A missing report changes nothing. Whole-state equality is stronger than a count assertion for in-place updates.
